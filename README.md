@@ -41,7 +41,6 @@ MediaDesk/
     ├── supabase/
     │   ├── functions/         Supabase Edge Functions
     │   └── migrations/        SQL migration history
-    ├── .env.example
     ├── package.json
     └── vercel.json
 ```
