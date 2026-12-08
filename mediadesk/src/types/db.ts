@@ -9,7 +9,7 @@ export const ROLE_LABELS: Record<Role, string> = {
 };
 
 // Highest first: matches the database enum order, so sorting by it gives Critical -> Low.
-export const PRIORITIES: Priority[] = ["critical", "high", "medium", "low"];
+export const PRIORITIES: Priority[] = ["low", "medium", "high"];
 export const PRIORITY_LABELS: Record<Priority, string> = {
   critical: "Critical", high: "High", medium: "Medium", low: "Low",
 };

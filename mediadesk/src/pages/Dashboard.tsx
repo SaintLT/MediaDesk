@@ -2,20 +2,18 @@ import { useEffect, useMemo, useState } from "react";
 import type { ReactNode } from "react";
 import type { LucideIcon } from "lucide-react";
 import { Link } from "react-router-dom";
-import { supabase } from "@/lib/supabase";
+import { fetchTickets, getDaysOverdue } from "@/lib/tickets";
+import type { Ticket as MediaTicket } from "@/types/ticket";
 import { useProfile } from "@/contexts/AuthContext";
 import { ArrowUpRight, CalendarClock, CheckCircle2, CircleAlert, Clock3, Plus, Ticket as TicketIcon, TrendingUp } from "lucide-react";
 import { PriorityBadge } from "@/components/tickets/Badges";
 
-type Ticket = {
-  id: string; ticket_number: string | null; title: string; status: string; priority: string;
-  due_date: string | null; submitted_at: string | null; requester_id: string | null; assigned_to: string | null;
-};
+type Ticket = Pick<MediaTicket, "id" | "ticket_number" | "title" | "status" | "priority" | "effective_priority" | "due_date" | "submitted_at" | "requester_id" | "assigned_to">;
 const CLOSED = ["completed", "cancelled"];
 const PRIORITY_RANK: Record<string, number> = { critical: 0, high: 1, medium: 2, low: 3 };
 const pretty = (v: string) => v.replace(/_/g, " ").replace(/^\w/, (c) => c.toUpperCase());
 function queueSort(a: Ticket, b: Ticket) {
-  const p = (PRIORITY_RANK[a.priority] ?? 9) - (PRIORITY_RANK[b.priority] ?? 9);
+  const p = (PRIORITY_RANK[a.effective_priority] ?? 9) - (PRIORITY_RANK[b.effective_priority] ?? 9);
   if (p) return p;
   const ad = a.due_date ?? "9999-12-31", bd = b.due_date ?? "9999-12-31";
   if (ad !== bd) return ad < bd ? -1 : 1;
@@ -41,8 +39,8 @@ function StatCard({ label, value, icon: Icon, tone = "blue", hint }: {
 function TicketRow({ ticket }: { ticket: Ticket }) {
   return <Link to={`/tickets/${ticket.id}`} className="group flex flex-wrap items-center gap-3 rounded-xl border border-transparent px-3 py-3 transition duration-200 hover:border-charcoal-600 hover:bg-charcoal-800/60">
     <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-electric-500/10 text-electric-300"><TicketIcon className="h-4 w-4" /></span>
-    <span className="min-w-0 flex-1"><span className="block truncate text-sm font-semibold text-fog-100 group-hover:text-electric-300">{ticket.title}</span><span className="mt-1 block text-xs text-fog-500">{ticket.ticket_number ?? "Ticket"} · {pretty(ticket.status)}{ticket.due_date ? ` · Due ${ticket.due_date}` : ""}</span></span>
-    <span className="flex items-center gap-2"><PriorityBadge priority={ticket.priority as any} /><ArrowUpRight className="h-4 w-4 text-fog-700 transition group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-electric-300" /></span>
+    <span className="min-w-0 flex-1"><span className="block truncate text-sm font-semibold text-fog-100 group-hover:text-electric-300">{ticket.title}</span><span className="mt-1 block text-xs text-fog-500">{ticket.ticket_number ?? "Ticket"} · {pretty(ticket.status)}{ticket.due_date ? ` · Due ${ticket.due_date}` : ""}{!["completed", "cancelled"].includes(ticket.status) && getDaysOverdue(ticket.due_date) > 0 ? ` · ${getDaysOverdue(ticket.due_date)}d overdue` : ""}</span></span>
+    <span className="flex items-center gap-2"><PriorityBadge priority={ticket.effective_priority} /><ArrowUpRight className="h-4 w-4 text-fog-700 transition group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-electric-300" /></span>
   </Link>;
 }
 function Panel({ title, subtitle, items, empty, action }: { title: string; subtitle: string; items: Ticket[]; empty: string; action?: ReactNode }) {
@@ -56,17 +54,15 @@ export default function Dashboard() {
   const [tickets, setTickets] = useState<Ticket[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const isAdmin = profile.role === "administrator";
   useEffect(() => {
     let active = true;
-    (async () => {
-      const { data, error } = await supabase.from("tickets").select("*").order("submitted_at", { ascending: false }).limit(500);
-      if (!active) return;
-      if (error) setError(error.message); else setTickets((data ?? []) as Ticket[]);
-      setLoading(false);
-    })();
+    fetchTickets(isAdmin ? "all" : "mine")
+      .then((rows) => { if (active) setTickets(rows); })
+      .catch((err) => { if (active) setError(err?.message ?? "Could not load dashboard tickets."); })
+      .finally(() => { if (active) setLoading(false); });
     return () => { active = false; };
-  }, []);
-  const isAdmin = profile.role === "administrator";
+  }, [isAdmin]);
   const view = useMemo(() => {
     const today = new Date().toLocaleDateString("en-CA", { timeZone: "Africa/Nairobi" });
     const open = tickets.filter((t) => !CLOSED.includes(t.status));

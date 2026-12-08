@@ -111,7 +111,7 @@ export default function Login() {
             </Button>
           </form>
 
-          <p className="mt-6 text-sm text-fog-500">Forgot your password? Ask an administrator to reset it.</p>
+          <p className="mt-6 text-sm text-fog-500">Forgot your password? <Link to="/forgot-password" className="font-medium text-electric-300 hover:text-electric-200">Reset it by email</Link>.</p>
           <p className="mt-4 text-sm text-fog-500">Don’t have an account? <Link to="/signup" className="font-medium text-electric-300 hover:text-electric-200">Create an account</Link></p>
           <p className="mt-3 text-xs text-fog-600">Registration is available to staff with an @allsaintsnairobi.org email address.</p>
         </div>

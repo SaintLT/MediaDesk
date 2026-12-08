@@ -50,8 +50,6 @@ export default function SubmitTicket() {
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const today = new Date().toISOString().slice(0, 10);
-
   useEffect(() => {
     let cancelled = false;
     Promise.all([fetchCategories(), fetchMinistries(), fetchDeliverableTypes()])
@@ -108,6 +106,14 @@ export default function SubmitTicket() {
       );
       return;
     }
+    if (!requiredDate) {
+      setError("Please select the due date for this request.");
+      return;
+    }
+    if (!eventDate) {
+      setError("Please select the event date.");
+      return;
+    }
 
     setError(null);
     setSubmitting(true);
@@ -117,10 +123,10 @@ export default function SubmitTicket() {
         description: description.trim(),
         category_id: categoryId,
         priority,
-        due_date: requiredDate || null,
+        due_date: requiredDate,
         ministry_id: ministryId || null,
         requested_for: requestedFor.trim() || null,
-        event_date: eventDate || null,
+        event_date: eventDate,
         deliverable_ids: deliverableIds,
       });
 
@@ -283,20 +289,20 @@ export default function SubmitTicket() {
         <div className="grid gap-5 sm:grid-cols-2">
           <div>
             <label htmlFor="required" className={label}>
-              Required by (optional)
+              Due date (required)
             </label>
             <input
               id="required"
               type="date"
-              min={today}
               className={field}
               value={requiredDate}
               onChange={(e) => setRequiredDate(e.target.value)}
+              required
             />
           </div>
           <div>
             <label htmlFor="eventDate" className={label}>
-              Event date (optional)
+              Event date (required)
             </label>
             <input
               id="eventDate"
@@ -304,6 +310,7 @@ export default function SubmitTicket() {
               className={field}
               value={eventDate}
               onChange={(e) => setEventDate(e.target.value)}
+              required
             />
           </div>
         </div>

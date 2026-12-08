@@ -14,6 +14,7 @@ import {
   fetchComments,
   fetchTicket,
   fetchTicketDeliverables,
+  getDaysOverdue,
   formatBytes,
   getAttachmentUrl,
   updateTicket,
@@ -340,7 +341,7 @@ export default function TicketDetail() {
           <h1 className="mt-1 text-2xl font-semibold text-white">{ticket.title}</h1>
         </div>
         <div className="flex items-center gap-3">
-          <PriorityBadge priority={ticket.priority} />
+          <PriorityBadge priority={ticket.effective_priority} />
           <StatusBadge status={ticket.status} />
         </div>
       </div>
@@ -564,8 +565,9 @@ export default function TicketDetail() {
               </Row>
               {ticket.requested_for && <Row name="On behalf of">{ticket.requested_for}</Row>}
               <Row name="Assigned to">{ticket.assignee_name ?? "Unassigned"}</Row>
-              <Row name="Needed by">{fmtDate(ticket.due_date)}</Row>
-              {ticket.event_date && <Row name="Event date">{fmtDate(ticket.event_date)}</Row>}
+              <Row name="Due date">{fmtDate(ticket.due_date)}</Row>
+              <Row name="Event date">{fmtDate(ticket.event_date)}</Row>
+              {!["completed", "cancelled"].includes(ticket.status) && getDaysOverdue(ticket.due_date) > 0 && <Row name="Overdue by">{getDaysOverdue(ticket.due_date)} day(s)</Row>}
               {ticket.suggested_priority !== ticket.priority && (
                 <Row name="Requested priority">{PRIORITY_LABELS[ticket.suggested_priority]}</Row>
               )}

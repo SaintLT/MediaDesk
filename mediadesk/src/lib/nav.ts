@@ -1,5 +1,5 @@
 import {
-  BarChart3, ClipboardCheck, LayoutDashboard, ListChecks, PlusCircle, Settings, Ticket, Users,
+  BarChart3, CheckCircle2, ClipboardCheck, LayoutDashboard, ListChecks, PlusCircle, Settings, Ticket, Users,
   type LucideIcon,
 } from "lucide-react";
 import type { Role } from "@/types/db";
@@ -21,6 +21,7 @@ export const NAV_ITEMS: NavItem[] = [
   { to: "/submit",         label: "Submit Ticket",  icon: PlusCircle,      roles: ALL },
   { to: "/tickets",        label: "All Tickets",    icon: ListChecks,      roles: MANAGEMENT },
   { to: "/my-tickets",     label: "My Tickets",     icon: Ticket,          roles: ALL },
+  { to: "/completed-tickets", label: "Completed Tickets", icon: CheckCircle2, roles: ALL },
   { to: "/my-assignments", label: "My Assignments", icon: ClipboardCheck,  roles: ["administrator"] },
   { to: "/team",           label: "Team",           icon: Users,           roles: MANAGEMENT },
   { to: "/reports",        label: "Reports",        icon: BarChart3,       roles: MANAGEMENT },

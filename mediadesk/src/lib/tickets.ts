@@ -69,7 +69,7 @@ const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{
 
 type TicketRow = Omit<
   Ticket,
-  "category_name" | "ministry_name" | "requester_name" | "requester_department" | "assignee_name"
+  "effective_priority" | "category_name" | "ministry_name" | "requester_name" | "requester_department" | "assignee_name"
 >;
 
 async function currentUserId(): Promise<string> {
@@ -92,9 +92,25 @@ async function fetchNames(ids: Array<string | null | undefined>): Promise<Map<st
   return names;
 }
 
-// Default queue order: priority, then earliest required date, then oldest submission.
+function todayInNairobi(): string {
+  return new Intl.DateTimeFormat("en-CA", { timeZone: "Africa/Nairobi" }).format(new Date());
+}
+
+export function getEffectivePriority(ticket: Pick<Ticket, "priority" | "due_date" | "status">): Priority {
+  const unresolved = ticket.status !== "completed" && ticket.status !== "cancelled";
+  return unresolved && ticket.due_date && ticket.due_date <= todayInNairobi() ? "critical" : ticket.priority;
+}
+
+export function getDaysOverdue(dueDate: string | null): number {
+  if (!dueDate) return 0;
+  const today = todayInNairobi();
+  if (dueDate >= today) return 0;
+  return Math.floor((Date.parse(`${today}T00:00:00Z`) - Date.parse(`${dueDate}T00:00:00Z`)) / 86400000);
+}
+
+// Default queue order: effective priority, then earliest due date, then oldest submission.
 export function sortQueue(a: Ticket, b: Ticket): number {
-  const byPriority = PRIORITY_RANK[a.priority] - PRIORITY_RANK[b.priority];
+  const byPriority = PRIORITY_RANK[a.effective_priority] - PRIORITY_RANK[b.effective_priority];
   if (byPriority !== 0) return byPriority;
 
   const aDate = a.due_date ? new Date(a.due_date).getTime() : Infinity;
@@ -142,6 +158,7 @@ async function enrichTickets(rows: TicketRow[]): Promise<Ticket[]> {
     const assignee = row.assigned_to ? people.get(row.assigned_to) : undefined;
     return {
       ...row,
+      effective_priority: getEffectivePriority(row),
       category_name: categoryNames.get(row.category_id) ?? "—",
       ministry_name: row.ministry_id ? ministryNames.get(row.ministry_id) ?? null : null,
       requester_name: requester?.full_name ?? null,
@@ -223,6 +240,7 @@ export async function fetchTicket(id: string): Promise<Ticket | null> {
 }
 
 export async function createTicket(input: NewTicketInput): Promise<CreatedTicket> {
+  if (!input.due_date || !input.event_date) throw new Error("Both the due date and event date are required.");
   const userId = await currentUserId();
 
   // The ticket records the requester's department.

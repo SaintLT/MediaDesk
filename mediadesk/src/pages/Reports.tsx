@@ -131,7 +131,13 @@ export default function Reports() {
       const err = t.error ?? c.error ?? d.error ?? p.error;
       if (err) setError(err.message);
       else {
-        setTickets((t.data ?? []) as Ticket[]);
+        const today = new Date().toLocaleDateString("en-CA", { timeZone: "Africa/Nairobi" });
+        setTickets(((t.data ?? []) as Ticket[]).map((ticket) => ({
+          ...ticket,
+          priority: ticket.due_date && ticket.due_date <= today && !CLOSED.includes(ticket.status)
+            ? "critical"
+            : ticket.priority,
+        })));
         setCategories((c.data ?? []) as Named[]);
         setDepartments((d.data ?? []) as Named[]);
         setPeople((p.data ?? []) as Person[]);
@@ -152,7 +158,7 @@ export default function Reports() {
     const list = tickets.filter(
       (t) => start === null || (t.submitted_at !== null && new Date(t.submitted_at).getTime() >= start),
     );
-    const today = new Date().toLocaleDateString("en-CA");
+    const today = new Date().toLocaleDateString("en-CA", { timeZone: "Africa/Nairobi" });
     const open = list.filter((t) => !CLOSED.includes(t.status));
     const completed = list.filter((t) => t.status === "completed");
     const overdue = open.filter((t) => t.due_date && t.due_date < today);

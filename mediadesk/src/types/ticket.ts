@@ -26,6 +26,7 @@ export interface Ticket {
   description: string;
   category_id: string;
   priority: Priority;
+  effective_priority: Priority;
   suggested_priority: Priority;
   status: Status;
   due_date: string | null;
@@ -54,10 +55,10 @@ export interface NewTicketInput {
   description: string;
   category_id: string;
   priority: Priority;
-  due_date: string | null;
+  due_date: string;
   ministry_id: string | null;
   requested_for: string | null;
-  event_date: string | null;
+  event_date: string;
   deliverable_ids: string[];
 }
 

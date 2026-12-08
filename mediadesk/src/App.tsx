@@ -6,12 +6,15 @@ import { RequireAuth, RequireRole } from "@/components/guards";
 import AppShell from "@/components/AppShell";
 import { NAV_ITEMS } from "@/lib/nav";
 import Login from "@/pages/Login";
+import ForgotPassword from "@/pages/ForgotPassword";
+import ResetPassword from "@/pages/ResetPassword";
 import Signup from "@/pages/Signup";
 import ComingSoon from "@/pages/ComingSoon";
 import NotFound from "@/pages/NotFound";
 import SubmitTicket from "@/pages/SubmitTicket";
 import TicketList from "@/pages/TicketList";
 import TicketDetail from "@/pages/TicketDetail";
+import CompletedTickets from "@/pages/CompletedTickets";
 import Dashboard from "@/pages/Dashboard";
 import Team from "@/pages/Team";
 import Reports from "@/pages/Reports";
@@ -20,7 +23,7 @@ import Settings from "@/pages/Settings";
 // Stage in which each screen is built. Replace the ComingSoon element with the real page as stages land.
 const STAGE: Record<string, number> = {
   "/dashboard": 4, "/submit": 3, "/tickets": 3, "/my-tickets": 3,
-  "/my-assignments": 3, "/team": 4, "/reports": 4, "/settings": 4,
+  "/my-assignments": 3, "/completed-tickets": 3, "/team": 4, "/reports": 4, "/settings": 4,
 };
 
 // Screens that are built. Anything not listed here still shows ComingSoon.
@@ -33,6 +36,7 @@ const PAGES: Record<string, ReactNode> = {
   "/my-tickets": (
     <TicketList scope="mine" title="My Tickets" subtitle="Requests you have submitted." />
   ),
+  "/completed-tickets": <CompletedTickets />,
   "/my-assignments": (
     <TicketList scope="assigned" title="My Assignments" subtitle="Tickets assigned to you." />
   ),
@@ -48,6 +52,8 @@ export default function App() {
       <AuthProvider>
         <Routes>
           <Route path="/login" element={<Login />} />
+          <Route path="/forgot-password" element={<ForgotPassword />} />
+          <Route path="/reset-password" element={<ResetPassword />} />
           <Route path="/signup" element={<Signup />} />
           <Route element={<RequireAuth><AppShell /></RequireAuth>}>
             <Route path="/" element={<Navigate to="/dashboard" replace />} />
