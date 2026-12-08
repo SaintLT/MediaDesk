@@ -110,7 +110,7 @@ export function getDaysOverdue(dueDate: string | null): number {
 
 // Default queue order: effective priority, then earliest due date, then oldest submission.
 export function sortQueue(a: Ticket, b: Ticket): number {
-  const byPriority = PRIORITY_RANK[a.effective_priority] - PRIORITY_RANK[b.effective_priority];
+  const byPriority = PRIORITY_RANK[getEffectivePriority(a)] - PRIORITY_RANK[getEffectivePriority(b)];
   if (byPriority !== 0) return byPriority;
 
   const aDate = a.due_date ? new Date(a.due_date).getTime() : Infinity;

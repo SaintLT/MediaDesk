@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { supabase } from "@/lib/supabase";
 import { useProfile } from "@/contexts/AuthContext";
+import { useNairobiClock } from "@/hooks/useNairobiClock";
 
 type Ticket = {
   id: string;
@@ -108,6 +109,7 @@ function BarList({ title, rows }: { title: string; rows: { label: string; value:
 export default function Reports() {
   const profile = useProfile();
   const canView = profile.role === "administrator";
+  const clock = useNairobiClock();
 
   const [tickets, setTickets] = useState<Ticket[]>([]);
   const [categories, setCategories] = useState<Named[]>([]);
@@ -131,13 +133,7 @@ export default function Reports() {
       const err = t.error ?? c.error ?? d.error ?? p.error;
       if (err) setError(err.message);
       else {
-        const today = new Date().toLocaleDateString("en-CA", { timeZone: "Africa/Nairobi" });
-        setTickets(((t.data ?? []) as Ticket[]).map((ticket) => ({
-          ...ticket,
-          priority: ticket.due_date && ticket.due_date <= today && !CLOSED.includes(ticket.status)
-            ? "critical"
-            : ticket.priority,
-        })));
+        setTickets((t.data ?? []) as Ticket[]);
         setCategories((c.data ?? []) as Named[]);
         setDepartments((d.data ?? []) as Named[]);
         setPeople((p.data ?? []) as Person[]);
@@ -155,10 +151,15 @@ export default function Reports() {
 
   const report = useMemo(() => {
     const start = rangeStart(range);
-    const list = tickets.filter(
-      (t) => start === null || (t.submitted_at !== null && new Date(t.submitted_at).getTime() >= start),
-    );
     const today = new Date().toLocaleDateString("en-CA", { timeZone: "Africa/Nairobi" });
+    const list = tickets
+      .filter((t) => start === null || (t.submitted_at !== null && new Date(t.submitted_at).getTime() >= start))
+      .map((ticket) => ({
+        ...ticket,
+        priority: ticket.due_date && ticket.due_date <= today && !CLOSED.includes(ticket.status)
+          ? "critical"
+          : ticket.priority,
+      }));
     const open = list.filter((t) => !CLOSED.includes(t.status));
     const completed = list.filter((t) => t.status === "completed");
     const overdue = open.filter((t) => t.due_date && t.due_date < today);
@@ -199,7 +200,7 @@ export default function Reports() {
       deptRows: sortDesc(byDept),
       workload,
     };
-  }, [tickets, range, catName, deptName, personName]);
+  }, [tickets, range, catName, deptName, personName, clock]);
 
   function exportCsv() {
     const header = [

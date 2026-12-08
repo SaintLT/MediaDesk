@@ -15,6 +15,7 @@ import {
   fetchTicket,
   fetchTicketDeliverables,
   getDaysOverdue,
+  getEffectivePriority,
   formatBytes,
   getAttachmentUrl,
   updateTicket,
@@ -37,6 +38,7 @@ import type {
   Ticket,
   TicketUpdate,
 } from "@/types/ticket";
+import { useNairobiClock } from "@/hooks/useNairobiClock";
 
 const field =
   "w-full rounded-lg border border-charcoal-700 bg-charcoal-900 px-3 py-2 text-sm text-fog-100 placeholder-zinc-500 focus:border-electric-400 focus:outline-none focus:ring-2 focus:ring-electric-500/20";
@@ -114,6 +116,7 @@ export default function TicketDetail() {
   const location = useLocation();
   const profile = useProfile();
   const isManager = profile.role === "administrator";
+  useNairobiClock();
 
   const [ticket, setTicket] = useState<Ticket | null>(null);
   const [activity, setActivity] = useState<ActivityEntry[]>([]);
@@ -341,7 +344,7 @@ export default function TicketDetail() {
           <h1 className="mt-1 text-2xl font-semibold text-white">{ticket.title}</h1>
         </div>
         <div className="flex items-center gap-3">
-          <PriorityBadge priority={ticket.effective_priority} />
+          <PriorityBadge priority={getEffectivePriority(ticket)} />
           <StatusBadge status={ticket.status} />
         </div>
       </div>
