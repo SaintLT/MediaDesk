@@ -7,12 +7,15 @@ MediaDesk is a web-based IT service management (ITSM) application for All Saints
 - Secure sign-in and organisation email-based registration
 - Administrator and Normal User roles
 - Department and ministry-aware ticket requests
-- Ticket priorities and status workflow
+- Low, Medium and High priorities, with Critical status derived automatically for overdue unresolved tickets
+- Required event and due dates, overdue indicators and days-overdue tracking
 - Ticket assignment and reassignment
 - Ticket comments, attachments and activity history
 - Dashboard, ticket queues and reports
+- Dedicated completed-ticket views with role-aware visibility
 - Team and account management
 - CSV report export
+- Self-service password recovery for users
 - Personal settings and persistent dark/light themes
 - Responsive desktop and mobile interface
 
