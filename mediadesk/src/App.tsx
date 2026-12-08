@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
+import { BrowserRouter, Navigate, Route, Routes, useLocation } from "react-router-dom";
 import { AuthProvider } from "@/contexts/AuthContext";
 import { ThemeProvider } from "@/contexts/ThemeContext";
 import { RequireAuth, RequireRole } from "@/components/guards";
@@ -19,6 +19,30 @@ import Dashboard from "@/pages/Dashboard";
 import Team from "@/pages/Team";
 import Reports from "@/pages/Reports";
 import Settings from "@/pages/Settings";
+
+// Supabase's recovery callback can arrive at the Site URL with the recovery
+// session in the URL fragment. Route it to the password form before the
+// authenticated root route can send the user to the dashboard.
+function RecoveryRedirect() {
+  const location = useLocation();
+  const hashParams = new URLSearchParams(location.hash.replace(/^#/, ""));
+  const isRecoveryCallback = hashParams.get("type") === "recovery";
+
+  if (isRecoveryCallback && location.pathname !== "/reset-password") {
+    return (
+      <Navigate
+        to={{
+          pathname: "/reset-password",
+          search: location.search,
+          hash: location.hash,
+        }}
+        replace
+      />
+    );
+  }
+
+  return null;
+}
 
 // Stage in which each screen is built. Replace the ComingSoon element with the real page as stages land.
 const STAGE: Record<string, number> = {
@@ -49,30 +73,31 @@ export default function App() {
   return (
     <BrowserRouter>
       <ThemeProvider>
-      <AuthProvider>
-        <Routes>
-          <Route path="/login" element={<Login />} />
-          <Route path="/forgot-password" element={<ForgotPassword />} />
-          <Route path="/reset-password" element={<ResetPassword />} />
-          <Route path="/signup" element={<Signup />} />
-          <Route element={<RequireAuth><AppShell /></RequireAuth>}>
-            <Route path="/" element={<Navigate to="/dashboard" replace />} />
-            {NAV_ITEMS.map((item) => (
-              <Route
-                key={item.to}
-                path={item.to}
-                element={
-                  <RequireRole roles={item.roles}>
-                    {PAGES[item.to] ?? <ComingSoon title={item.label} stage={STAGE[item.to] ?? 3} />}
-                  </RequireRole>
-                }
-              />
-            ))}
-            <Route path="/tickets/:id" element={<TicketDetail />} />
-            <Route path="*" element={<NotFound />} />
-          </Route>
-        </Routes>
-      </AuthProvider>
+        <AuthProvider>
+          <RecoveryRedirect />
+          <Routes>
+            <Route path="/login" element={<Login />} />
+            <Route path="/forgot-password" element={<ForgotPassword />} />
+            <Route path="/reset-password" element={<ResetPassword />} />
+            <Route path="/signup" element={<Signup />} />
+            <Route element={<RequireAuth><AppShell /></RequireAuth>}>
+              <Route path="/" element={<Navigate to="/dashboard" replace />} />
+              {NAV_ITEMS.map((item) => (
+                <Route
+                  key={item.to}
+                  path={item.to}
+                  element={
+                    <RequireRole roles={item.roles}>
+                      {PAGES[item.to] ?? <ComingSoon title={item.label} stage={STAGE[item.to] ?? 3} />}
+                    </RequireRole>
+                  }
+                />
+              ))}
+              <Route path="/tickets/:id" element={<TicketDetail />} />
+              <Route path="*" element={<NotFound />} />
+            </Route>
+          </Routes>
+        </AuthProvider>
       </ThemeProvider>
     </BrowserRouter>
   );
