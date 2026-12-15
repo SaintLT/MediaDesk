@@ -9,7 +9,6 @@ import type {
   Department,
   Ministry,
   NewTicketInput,
-  TeamMember,
   Ticket,
   TicketScope,
   TicketUpdate,
@@ -235,7 +234,6 @@ export async function fetchTickets(scope: TicketScope): Promise<Ticket[]> {
 
   let query = supabase.from("tickets").select("*");
   if (scope === "mine") query = query.eq("requester_id", userId);
-  if (scope === "assigned") query = query.eq("assigned_to", userId);
 
   const { data, error } = await query;
   if (error) throw error;
@@ -342,18 +340,6 @@ export async function updateTicket(ticketId: string, patch: TicketUpdate): Promi
   if (!data || data.length === 0) {
     throw new Error("You do not have permission to change this ticket.");
   }
-}
-
-export async function fetchAssignableMembers(departmentId: string): Promise<TeamMember[]> {
-  const { data, error } = await supabase
-    .from("profiles")
-    .select("id, full_name, role")
-    .eq("is_active", true)
-    .eq("role", "administrator")
-    .eq("department_id", departmentId)
-    .order("full_name", { ascending: true });
-  if (error) throw error;
-  return (data ?? []) as TeamMember[];
 }
 
 export async function fetchTicketDeliverables(ticketId: string): Promise<string[]> {
