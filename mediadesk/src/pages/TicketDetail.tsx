@@ -115,7 +115,7 @@ export default function TicketDetail() {
   const navigate = useNavigate();
   const location = useLocation();
   const profile = useProfile();
-  const isManager = profile.role === "administrator";
+  const isAdministrator = profile.role === "administrator";
   useNairobiClock();
 
   const [ticket, setTicket] = useState<Ticket | null>(null);
@@ -145,11 +145,13 @@ export default function TicketDetail() {
   const load = useCallback(async () => {
     if (!id) return;
     try {
-      const [t, a, c, m, d, f] = await Promise.all([
-        fetchTicket(id),
+      const t = await fetchTicket(id);
+      const [a, c, m, d, f] = await Promise.all([
         fetchActivity(id),
         fetchComments(id),
-        isManager ? fetchAssignableMembers(profile.department_id) : Promise.resolve([] as TeamMember[]),
+        isAdministrator && t?.service_department_id === profile.department_id
+          ? fetchAssignableMembers(profile.department_id)
+          : Promise.resolve([] as TeamMember[]),
         fetchTicketDeliverables(id),
         fetchAttachments(id),
       ]);
@@ -169,7 +171,7 @@ export default function TicketDetail() {
     } catch (err) {
       setLoadError(messageOf(err, "Could not load this ticket."));
     }
-  }, [id, isManager]);
+  }, [id, isAdministrator, profile.department_id]);
 
   useEffect(() => {
     setLoading(true);
@@ -205,16 +207,17 @@ export default function TicketDetail() {
 
   // What this person may do, matching the database rules.
   const isRequester = ticket.requester_id === profile.id;
-  const canAttach = isManager || isRequester;
+  const isDepartmentAdmin = isAdministrator && ticket.service_department_id === profile.department_id;
+  const canAttach = isDepartmentAdmin || isRequester;
 
   let statusOptions: Status[] = [];
-  if (isManager) {
+  if (isDepartmentAdmin) {
     statusOptions = STATUSES.filter((s) => s !== ticket.status);
   } else if (isRequester) {
     statusOptions =
       ticket.status === "submitted" || ticket.status === "under_review" ? ["cancelled"] : [];
   }
-  const canManage = isManager || statusOptions.length > 0;
+  const canManage = isDepartmentAdmin || statusOptions.length > 0;
 
   async function run(action: () => Promise<void>, success: string) {
     setBusy(true);
@@ -408,7 +411,7 @@ export default function TicketDetail() {
                         {fmtDateTime(a.created_at)}
                       </p>
                     </div>
-                    {(isManager || a.uploaded_by === profile.id) && (
+                    {(isDepartmentAdmin || a.uploaded_by === profile.id) && (
                       <button
                         type="button"
                         disabled={busy}
@@ -581,9 +584,9 @@ export default function TicketDetail() {
           </Card>
 
           {canManage && (
-            <Card title={isManager ? "Manage ticket" : "Actions"}>
+            <Card title={isDepartmentAdmin ? "Manage ticket" : "Actions"}>
               <div>
-                {isManager && (
+                {isDepartmentAdmin && (
                   <form onSubmit={submitAssignment} className={formBox}>
                     <label htmlFor="assignee" className={label}>
                       Assign to
@@ -614,7 +617,7 @@ export default function TicketDetail() {
                   </form>
                 )}
 
-                {isManager && (
+                {isDepartmentAdmin && (
                   <form onSubmit={submitPriority} className={formBox}>
                     <label htmlFor="priority" className={label}>
                       Priority
