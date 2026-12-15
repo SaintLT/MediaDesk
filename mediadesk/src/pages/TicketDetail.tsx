@@ -9,7 +9,6 @@ import {
   addComment,
   deleteAttachment,
   fetchActivity,
-  fetchAssignableMembers,
   fetchAttachments,
   fetchComments,
   fetchTicket,
@@ -34,7 +33,6 @@ import type {
   ActivityEntry,
   AttachmentEntry,
   CommentEntry,
-  TeamMember,
   Ticket,
   TicketUpdate,
 } from "@/types/ticket";
@@ -121,7 +119,6 @@ export default function TicketDetail() {
   const [ticket, setTicket] = useState<Ticket | null>(null);
   const [activity, setActivity] = useState<ActivityEntry[]>([]);
   const [comments, setComments] = useState<CommentEntry[]>([]);
-  const [members, setMembers] = useState<TeamMember[]>([]);
   const [deliverables, setDeliverables] = useState<string[]>([]);
   const [attachments, setAttachments] = useState<AttachmentEntry[]>([]);
   const [loading, setLoading] = useState(true);
@@ -137,7 +134,6 @@ export default function TicketDetail() {
   const [statusChoice, setStatusChoice] = useState("");
   const [resolution, setResolution] = useState("");
   const [priorityChoice, setPriorityChoice] = useState<Priority>("medium");
-  const [assigneeChoice, setAssigneeChoice] = useState("");
   const [commentText, setCommentText] = useState("");
   const [pendingFiles, setPendingFiles] = useState<File[]>([]);
   const [fileErrors, setFileErrors] = useState<string[]>([]);
@@ -146,24 +142,19 @@ export default function TicketDetail() {
     if (!id) return;
     try {
       const t = await fetchTicket(id);
-      const [a, c, m, d, f] = await Promise.all([
+      const [a, c, d, f] = await Promise.all([
         fetchActivity(id),
         fetchComments(id),
-        isAdministrator && t?.service_department_id === profile.department_id
-          ? fetchAssignableMembers(profile.department_id)
-          : Promise.resolve([] as TeamMember[]),
         fetchTicketDeliverables(id),
         fetchAttachments(id),
       ]);
       setTicket(t);
       setActivity(a);
       setComments(c);
-      setMembers(m);
       setDeliverables(d);
       setAttachments(f);
       if (t) {
         setPriorityChoice(t.priority);
-        setAssigneeChoice(t.assigned_to ?? "");
         setResolution(t.resolution_note ?? "");
         setStatusChoice("");
       }
@@ -212,7 +203,7 @@ export default function TicketDetail() {
 
   let statusOptions: Status[] = [];
   if (isDepartmentAdmin) {
-    statusOptions = STATUSES.filter((s) => s !== ticket.status);
+    statusOptions = STATUSES.filter((s) => s !== ticket.status && s !== "assigned");
   } else if (isRequester) {
     statusOptions =
       ticket.status === "submitted" || ticket.status === "under_review" ? ["cancelled"] : [];
@@ -249,10 +240,6 @@ export default function TicketDetail() {
       }
       patch.resolution_note = resolution.trim();
     }
-    if ((next === "assigned" || next === "in_progress") && !ticket.assigned_to) {
-      setActionError("Assign the ticket to a team member first.");
-      return;
-    }
     void run(() => updateTicket(ticket.id, patch), `Status changed to ${STATUS_LABELS[next]}.`);
   }
 
@@ -262,15 +249,6 @@ export default function TicketDetail() {
     void run(
       () => updateTicket(ticket.id, { priority: priorityChoice }),
       `Priority changed to ${PRIORITY_LABELS[priorityChoice]}.`
-    );
-  }
-
-  function submitAssignment(e: FormEvent) {
-    e.preventDefault();
-    if (!ticket || assigneeChoice === (ticket.assigned_to ?? "")) return;
-    void run(
-      () => updateTicket(ticket.id, { assigned_to: assigneeChoice || null }),
-      assigneeChoice ? "Ticket assigned." : "Ticket unassigned."
     );
   }
 
@@ -571,7 +549,6 @@ export default function TicketDetail() {
                 )}
               </Row>
               {ticket.requested_for && <Row name="On behalf of">{ticket.requested_for}</Row>}
-              <Row name="Assigned to">{ticket.assignee_name ?? "Unassigned"}</Row>
               <Row name="Due date">{fmtDate(ticket.due_date)}</Row>
               <Row name="Event date">{fmtDate(ticket.event_date)}</Row>
               {!["completed", "cancelled"].includes(ticket.status) && getDaysOverdue(ticket.due_date) > 0 && <Row name="Overdue by">{getDaysOverdue(ticket.due_date)} day(s)</Row>}
@@ -586,37 +563,6 @@ export default function TicketDetail() {
           {canManage && (
             <Card title={isDepartmentAdmin ? "Manage ticket" : "Actions"}>
               <div>
-                {isDepartmentAdmin && (
-                  <form onSubmit={submitAssignment} className={formBox}>
-                    <label htmlFor="assignee" className={label}>
-                      Assign to
-                    </label>
-                    <select
-                      id="assignee"
-                      className={field}
-                      value={assigneeChoice}
-                      onChange={(e) => setAssigneeChoice(e.target.value)}
-                    >
-                      <option value="">Unassigned</option>
-                      {members.map((m) => (
-                        <option key={m.id} value={m.id}>
-                          {m.full_name}
-                        </option>
-                      ))}
-                    </select>
-                    <p className="text-xs text-fog-500">
-                      Assigning a new ticket moves it to Assigned automatically.
-                    </p>
-                    <button
-                      type="submit"
-                      className={button}
-                      disabled={busy || assigneeChoice === (ticket.assigned_to ?? "")}
-                    >
-                      Save assignment
-                    </button>
-                  </form>
-                )}
-
                 {isDepartmentAdmin && (
                   <form onSubmit={submitPriority} className={formBox}>
                     <label htmlFor="priority" className={label}>
