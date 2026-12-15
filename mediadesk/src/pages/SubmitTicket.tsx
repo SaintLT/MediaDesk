@@ -6,6 +6,7 @@ import {
   MAX_FILES,
   createTicket,
   fetchCategories,
+  fetchDepartments,
   fetchDeliverableTypes,
   fetchMinistries,
   formatBytes,
@@ -13,7 +14,7 @@ import {
   validateFiles,
 } from "@/lib/tickets";
 import { PRIORITIES, PRIORITY_LABELS, type Priority } from "@/types/db";
-import type { Category, DeliverableType, Ministry } from "@/types/ticket";
+import type { Category, Department, DeliverableType, Ministry } from "@/types/ticket";
 
 const field =
   "w-full rounded-xl border border-charcoal-700 bg-charcoal-900 px-3 py-3 text-sm text-fog-100 placeholder-zinc-500 focus:border-electric-400 focus:outline-none focus:ring-2 focus:ring-electric-500/20";
@@ -31,6 +32,8 @@ function messageOf(err: unknown, fallback: string): string {
 export default function SubmitTicket() {
   const navigate = useNavigate();
 
+  const [departments, setDepartments] = useState<Department[]>([]);
+  const [serviceDepartmentId, setServiceDepartmentId] = useState("");
   const [categories, setCategories] = useState<Category[]>([]);
   const [ministries, setMinistries] = useState<Ministry[]>([]);
   const [deliverableTypes, setDeliverableTypes] = useState<DeliverableType[]>([]);
@@ -52,13 +55,11 @@ export default function SubmitTicket() {
 
   useEffect(() => {
     let cancelled = false;
-    Promise.all([fetchCategories(), fetchMinistries(), fetchDeliverableTypes()])
-      .then(([cats, mins, types]) => {
+    Promise.all([fetchDepartments(), fetchMinistries()])
+      .then(([depts, mins]) => {
         if (cancelled) return;
-        setCategories(cats);
-        setCategoryId((current) => current || cats[0]?.id || "");
+        setDepartments(depts);
         setMinistries(mins);
-        setDeliverableTypes(types);
       })
       .catch((err) => {
         if (!cancelled) setError(messageOf(err, "Could not load the form options."));
@@ -67,6 +68,33 @@ export default function SubmitTicket() {
       cancelled = true;
     };
   }, []);
+
+  const selectedDepartment = departments.find((d) => d.id === serviceDepartmentId);
+
+  useEffect(() => {
+    let cancelled = false;
+    setCategories([]);
+    setCategoryId("");
+    setDeliverableIds([]);
+    setDeliverableTypes([]);
+    if (!serviceDepartmentId) return;
+    fetchCategories(serviceDepartmentId)
+      .then((cats) => {
+        if (!cancelled) {
+          setCategories(cats);
+          setCategoryId(cats[0]?.id ?? "");
+        }
+      })
+      .catch((err) => {
+        if (!cancelled) setError(messageOf(err, "Could not load categories for this department."));
+      });
+    if (selectedDepartment?.name.toLowerCase() === "media") {
+      fetchDeliverableTypes()
+        .then((types) => { if (!cancelled) setDeliverableTypes(types); })
+        .catch((err) => { if (!cancelled) setError(messageOf(err, "Could not load media request options.")); });
+    }
+    return () => { cancelled = true; };
+  }, [serviceDepartmentId, selectedDepartment?.name]);
 
   // Group ministries under their department for the dropdown.
   const ministryGroups = ministries.reduce<Record<string, Ministry[]>>((groups, m) => {
@@ -96,7 +124,7 @@ export default function SubmitTicket() {
       setError(`Please enter a title of at least ${TITLE_MIN} characters.`);
       return;
     }
-    if (!categoryId) {
+    if (!serviceDepartmentId) {\n      setError("Please choose the department you need support from.");\n      return;\n    }\n    if (!categoryId) {
       setError("Please choose a category.");
       return;
     }
@@ -119,6 +147,7 @@ export default function SubmitTicket() {
     setSubmitting(true);
     try {
       const created = await createTicket({
+        service_department_id: serviceDepartmentId,
         title: title.trim(),
         description: description.trim(),
         category_id: categoryId,
@@ -157,13 +186,32 @@ export default function SubmitTicket() {
     <div className="mx-auto max-w-5xl space-y-6 page-enter">
       <div className="relative overflow-hidden rounded-3xl border border-electric-500/20 bg-gradient-to-br from-electric-500/15 via-charcoal-950 to-charcoal-950 p-6 shadow-card sm:p-9"><span className="text-xs font-bold uppercase tracking-[.18em] text-electric-300">New support request</span><h1 className="mt-3 text-3xl font-semibold tracking-tight text-fog-100 sm:text-4xl">How can we help?</h1>
       <p className="mt-1 text-sm text-fog-500">
-        Tell the media team what you need. The more detail you give, the faster we can help.
+        Choose Media or ICT, then tell the relevant team what you need.
       </p></div>
 
       <form
         onSubmit={handleSubmit}
         className="space-y-7 rounded-3xl border border-charcoal-700 bg-charcoal-950 p-5 shadow-card sm:p-8"
       >
+        <div>
+          <label htmlFor="serviceDepartment" className={label}>
+            Support department
+          </label>
+          <select
+            id="serviceDepartment"
+            className={field}
+            value={serviceDepartmentId}
+            onChange={(e) => setServiceDepartmentId(e.target.value)}
+            required
+          >
+            <option value="">Choose a department</option>
+            {departments.filter((d) => ["media", "ict"].includes(d.name.toLowerCase())).map((d) => (
+              <option key={d.id} value={d.id}>{d.name}</option>
+            ))}
+          </select>
+          <p className="mt-1 text-xs text-fog-500">Select the team responsible for handling your request.</p>
+        </div>
+
         <div>
           <label htmlFor="title" className={label}>
             Title
@@ -188,8 +236,11 @@ export default function SubmitTicket() {
               id="category"
               className={field}
               value={categoryId}
+              disabled={!serviceDepartmentId || categories.length === 0}
               onChange={(e) => setCategoryId(e.target.value)}
             >
+              {!serviceDepartmentId && <option value="">Choose a department first</option>}
+              {serviceDepartmentId && categories.length === 0 && <option value="">No active categories available</option>}
               {categories.map((c) => (
                 <option key={c.id} value={c.id}>
                   {c.name}
@@ -214,7 +265,7 @@ export default function SubmitTicket() {
                 </option>
               ))}
             </select>
-            <p className="mt-1 text-xs text-fog-500">The media manager may adjust this.</p>
+            <p className="mt-1 text-xs text-fog-500">The relevant department administrator may adjust this.</p>
           </div>
         </div>
 
@@ -395,7 +446,7 @@ export default function SubmitTicket() {
         <div className="flex flex-col-reverse gap-3 border-t border-charcoal-700 pt-5 sm:flex-row sm:items-center sm:justify-between"><p className="text-xs text-fog-500">Your request will be visible to the support team.</p><div className="flex justify-end">
           <button
             type="submit"
-            disabled={submitting || !categoryId}
+            disabled={submitting || !serviceDepartmentId || !categoryId}
             className="rounded-lg bg-electric-500 px-5 py-2 text-sm font-medium text-white transition hover:bg-electric-400 focus:outline-none focus:ring-2 focus:ring-electric-400/40 disabled:cursor-not-allowed disabled:opacity-60"
           >
             {submitting ? "Submitting…" : "Submit ticket"}
