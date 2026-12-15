@@ -3,25 +3,25 @@
 @tailwind utilities;
 
 :root {
-  --ink: 7 10 17;
-  --charcoal-950: 11 15 25;
-  --charcoal-900: 16 22 34;
-  --charcoal-800: 23 31 47;
-  --charcoal-700: 34 44 63;
-  --charcoal-600: 49 62 84;
-  --charcoal-500: 68 82 106;
-  --fog-100: 241 245 252;
-  --fog-300: 196 207 224;
-  --fog-500: 139 153 177;
-  --fog-700: 94 108 134;
+  --ink: 6 10 18;
+  --charcoal-950: 10 15 26;
+  --charcoal-900: 17 25 41;
+  --charcoal-800: 28 39 59;
+  --charcoal-700: 47 62 87;
+  --charcoal-600: 67 84 113;
+  --charcoal-500: 91 108 138;
+  --fog-100: 248 250 255;
+  --fog-300: 211 220 237;
+  --fog-500: 157 171 194;
+  --fog-700: 119 135 162;
   --electric-300: 143 179 255;
   --electric-400: 91 140 255;
   --electric-500: 45 107 255;
   --electric-600: 31 85 224;
   --electric-700: 26 68 181;
-  --surface-strong: 11 15 25;
-  --surface: 16 22 34;
-  --surface-muted: 23 31 47;
+  --surface-strong: 10 15 26;
+  --surface: 17 25 41;
+  --surface-muted: 28 39 59;
 }
 
 html[data-theme="light"] {
@@ -52,7 +52,7 @@ html[data-theme="light"] {
   body {
     @apply bg-ink font-sans text-fog-100 antialiased;
     font-variant-numeric: tabular-nums;
-    background-image: radial-gradient(ellipse at 70% -20%, rgba(45,107,255,.10), transparent 42%);
+    background-image: radial-gradient(ellipse at 70% -20%, rgba(45,107,255,.14), transparent 42%);
     transition: background-color .25s ease, color .25s ease;
   }
   :focus-visible { outline: 2px solid theme("colors.electric.400"); outline-offset: 2px; }
@@ -131,14 +131,14 @@ html[data-theme="light"] {
 }
 @layer utilities {
   .surface-panel {
-    border: 1px solid rgb(var(--charcoal-700) / .8);
-    background: rgb(var(--charcoal-950) / .94);
+    border: 1px solid rgb(var(--charcoal-700) / .95);
+    background: rgb(var(--charcoal-950) / .98);
     box-shadow: 0 18px 50px -34px rgba(0,0,0,.42);
     backdrop-filter: blur(14px);
   }
   .surface-muted {
-    border: 1px solid rgb(var(--charcoal-700) / .72);
-    background: rgb(var(--charcoal-900) / .72);
+    border: 1px solid rgb(var(--charcoal-700) / .9);
+    background: rgb(var(--charcoal-900) / .88);
   }
   .eyebrow {
     color: rgb(var(--electric-300));
