@@ -124,7 +124,10 @@ export default function SubmitTicket() {
       setError(`Please enter a title of at least ${TITLE_MIN} characters.`);
       return;
     }
-    if (!serviceDepartmentId) {\n      setError("Please choose the department you need support from.");\n      return;\n    }\n    if (!categoryId) {
+    if (!serviceDepartmentId) {
+      setError("Please choose the department you need support from.");
+      return;
+    }\n    if (!categoryId) {
       setError("Please choose a category.");
       return;
     }
