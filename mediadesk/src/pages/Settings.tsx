@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useState } from "react";
 import type { FormEvent, ReactNode } from "react";
 import { supabase } from "@/lib/supabase";
 import { useProfile } from "@/contexts/AuthContext";
@@ -11,11 +11,18 @@ const field =
   "w-full rounded-lg border border-charcoal-600 bg-charcoal-900 px-3 py-2 text-sm text-fog-100 placeholder-zinc-500 focus:border-electric-400 focus:outline-none focus:ring-2 focus:ring-electric-500/30";
 const button =
   "rounded-lg bg-electric-500 px-4 py-2 text-sm font-medium text-white transition hover:bg-electric-400 focus:outline-none focus:ring-2 focus:ring-blue-500/50 disabled:cursor-not-allowed disabled:opacity-60";
-const smallButton =
-  "rounded-md border border-charcoal-600 px-2.5 py-1 text-xs text-fog-300 transition hover:border-zinc-500 hover:text-white disabled:cursor-not-allowed disabled:opacity-60";
 const label = "mb-1 block text-sm font-medium text-fog-300";
 
 const PASSWORD_MIN = 8;
+
+type Notify = (kind: "ok" | "error", text: string) => void;
+
+function friendlyError(err: unknown, fallback: string): string {
+  const e = err as { code?: string; message?: string } | null;
+  if (e?.code === "23505") return "That name already exists.";
+  if (e?.code === "23514") return "Names must be between 2 and 120 characters.";
+  return e?.message || fallback;
+}
 
 function Card({ title, description, children }: { title: string; description?: string; children: ReactNode }) {
   return (
