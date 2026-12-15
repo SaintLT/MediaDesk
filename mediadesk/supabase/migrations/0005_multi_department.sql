@@ -40,6 +40,24 @@ begin
   execute format('alter table public.tickets alter column service_department_id set default %L::uuid', media_id);
 end $$;
 
+-- Starter ICT categories; these remain editable by ICT administrators.
+insert into public.ticket_categories (name, description, sort_order, is_active, department_id)
+select v.name, v.description, v.sort_order, true, d.id
+from public.departments d
+cross join (values
+  ('Network and connectivity', 'Wi-Fi, LAN, internet and network access issues.', 10),
+  ('Computer and hardware support', 'Desktop, laptop and hardware troubleshooting.', 20),
+  ('Software and applications', 'Application installation, errors and software support.', 30),
+  ('Email and account access', 'Email, login, password and account access support.', 40),
+  ('Printers and peripherals', 'Printer, scanner and connected device support.', 50),
+  ('General ICT support', 'Other ICT assistance and technical requests.', 60)
+) as v(name, description, sort_order)
+where lower(d.name) = 'ict'
+  and not exists (
+    select 1 from public.ticket_categories c
+    where lower(c.name) = lower(v.name)
+  );
+
 create index if not exists ticket_categories_department_idx
   on public.ticket_categories(department_id, is_active, sort_order);
 create index if not exists tickets_service_department_idx
