@@ -57,7 +57,7 @@ export default function Team() {
       if (err) {
         setLoadError(err.message);
       } else {
-        setMembers((p.data ?? []) as Member[]);
+        setMembers(((p.data ?? []) as Member[]).filter((member) => member.department_id === profile.department_id));
         const departments = (d.data ?? []) as Dept[];
         setDepts(departments);
         setNewDepartment(
@@ -148,7 +148,7 @@ export default function Team() {
       if (refreshError) {
         setCreateError("The account was created, but the team list could not refresh. Reload this page.");
       } else {
-        setMembers((refreshed ?? []) as Member[]);
+        setMembers(((refreshed ?? []) as Member[]).filter((member) => member.department_id === profile.department_id));
         setCreateSuccess(
           "Account created for " + fullName + ". They can sign in with their email and temporary password.",
         );
