@@ -6,7 +6,11 @@ MediaDesk is a web-based IT service management (ITSM) application for All Saints
 
 - Secure sign-in and organisation email-based registration
 - Administrator and Normal User roles
-- Department and ministry-aware ticket requests
+- One login and shared dashboard for the Media and ICT departments
+- Department selection at ticket submission, with department-specific categories
+- Department-scoped ticket queues, administrator permissions and team management
+- Email notifications to active administrators in the department receiving each ticket
+- Requester department and service department tracked separately
 - Low, Medium and High priorities, with Critical status derived automatically for overdue unresolved tickets
 - Required event and due dates, overdue indicators and days-overdue tracking
 - Ticket assignment and reassignment
@@ -24,7 +28,8 @@ MediaDesk is a web-based IT service management (ITSM) application for All Saints
 - React 18, TypeScript and Vite
 - Tailwind CSS
 - Supabase Auth, PostgreSQL, Row Level Security and Storage
-- Supabase Edge Functions for account administration and public registration
+- Supabase Edge Functions for account administration, public registration and ticket email notifications
+- Resend for transactional ticket notification emails
 - Vercel for deployment
 
 ## Repository structure
@@ -93,7 +98,7 @@ MediaDesk relies on its PostgreSQL schema, Row Level Security policies, Storage 
 
 **Important:** The live application has evolved beyond parts of the original migration set. Before creating a fresh Supabase project or replaying migrations, verify that the database schema and policies match the current application code. Do not blindly apply the original migrations to an existing production database.
 
-Deploy and configure the required Edge Functions from `mediadesk/supabase/functions/` using the Supabase CLI. Keep the service-role key in Supabase's server-side function secrets only. Public registration is restricted to the configured organisation email domain and creates Normal User accounts; administrator accounts must be provisioned by an existing administrator.
+Deploy and configure the required Edge Functions from `mediadesk/supabase/functions/` using the Supabase CLI. Keep the service-role key in Supabase's server-side function secrets only. Public registration is restricted to the configured organisation email domain and creates Normal User accounts; administrator accounts must be provisioned by an existing administrator.\n\nThe multi-department migrations add service-department routing, assign existing categories and tickets to Media, create starter ICT categories, and enforce department-scoped administrator access. The notification log table is private to the service role.\n\nFor ticket email notifications, configure these Supabase Edge Function secrets:\n\n| Secret | Purpose |\n| --- | --- |\n| `RESEND_API_KEY` | Resend API key used for sending email |\n| `NOTIFICATION_FROM_EMAIL` | Sender address on a domain verified with Resend |\n| `MEDIADESK_APP_URL` | Production MediaDesk URL used in ticket links |\n\nEmail delivery remains best-effort: a ticket is saved even if the email provider is unavailable. The application reports a notification warning rather than losing the ticket.
 
 ### 4. Start the application
 
@@ -132,7 +137,7 @@ The `vercel.json` file provides SPA routing and response security headers.
 
 ## Security notes
 
-- PostgreSQL Row Level Security is the enforcement layer for data access; frontend route guards only control navigation and visibility.
+- PostgreSQL Row Level Security is the enforcement layer for data access, including service-department ticket isolation; frontend route guards only control navigation and visibility.
 - Public registration must not grant administrator privileges.
 - Privileged account operations run through server-side Supabase Edge Functions.
 - Keep the Storage bucket private and enforce access using Storage policies.
