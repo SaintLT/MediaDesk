@@ -149,7 +149,7 @@ export default function TicketDetail() {
         fetchTicket(id),
         fetchActivity(id),
         fetchComments(id),
-        isManager ? fetchAssignableMembers() : Promise.resolve([] as TeamMember[]),
+        isManager ? fetchAssignableMembers(profile.department_id) : Promise.resolve([] as TeamMember[]),
         fetchTicketDeliverables(id),
         fetchAttachments(id),
       ]);
@@ -340,7 +340,7 @@ export default function TicketDetail() {
 
       <div className="mt-4 flex flex-wrap items-start justify-between gap-4 rounded-3xl border border-charcoal-700 bg-charcoal-950 p-5 shadow-card sm:p-7">
         <div>
-          <p className="font-mono text-xs text-blue-400">{ticket.ticket_number}</p>
+          <p className="font-mono text-xs text-blue-400">{ticket.ticket_number}</p>\n          <p className="mt-1 text-xs font-medium uppercase tracking-wider text-fog-500">{ticket.service_department_name ?? "Support"} Department</p>
           <h1 className="mt-1 text-2xl font-semibold text-white">{ticket.title}</h1>
         </div>
         <div className="flex items-center gap-3">
