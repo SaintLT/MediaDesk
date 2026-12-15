@@ -36,9 +36,8 @@ begin
      set service_department_id = media_id
    where service_department_id is null;
 
-  alter table public.tickets
-    alter column service_department_id set not null,
-    alter column service_department_id set default media_id;
+  alter table public.tickets alter column service_department_id set not null;
+  execute format('alter table public.tickets alter column service_department_id set default %L::uuid', media_id);
 end $$;
 
 create index if not exists ticket_categories_department_idx
