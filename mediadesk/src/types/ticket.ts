@@ -2,7 +2,7 @@ import type { Priority, Role, Status } from "@/types/db";
 
 export type TicketScope = "all" | "mine" | "assigned";
 
-export interface Category {
+export interface Department {\n  id: string;\n  name: string;\n}\n\nexport interface Category {
   id: string;
   name: string;
 }
