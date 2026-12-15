@@ -1,6 +1,6 @@
 import type { Priority, Role, Status } from "@/types/db";
 
-export type TicketScope = "all" | "mine" | "assigned";
+export type TicketScope = "all" | "mine";
 
 export interface Department {
   id: string;
