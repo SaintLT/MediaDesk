@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import type { FormEvent, ReactNode } from "react";
 import { supabase } from "@/lib/supabase";
 import { useProfile } from "@/contexts/AuthContext";
+import UserManagement from "@/pages/Team";
 import { ROLE_LABELS } from "@/types/db";
 import { useTheme } from "@/contexts/ThemeContext";
 import { Moon, Sun, Monitor } from "lucide-react";
@@ -540,7 +541,8 @@ export default function Settings() {
       <AppearanceCard />
       <PasswordCard notify={notify} />
 
-      {isAdmin && <MinistriesCard notify={notify} />}
+      {isAdmin && <UserManagement />}
+      {isAdmin && <MinistriesCard notify={notify} />
       {isMediaAdmin && <DeliverablesCard notify={notify} />}
     </div>
   );
