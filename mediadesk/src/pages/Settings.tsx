@@ -137,6 +137,7 @@ function EditableRow({
 }
 
 function MinistriesCard({ notify }: { notify: Notify }) {
+  const profile = useProfile();
   const [departments, setDepartments] = useState<Department[]>([]);
   const [ministries, setMinistries] = useState<MinistryRow[]>([]);
   const [loading, setLoading] = useState(true);
@@ -146,10 +147,11 @@ function MinistriesCard({ notify }: { notify: Notify }) {
 
   const load = useCallback(async () => {
     const [deptRes, minRes] = await Promise.all([
-      supabase.from("departments").select("id, name").order("name", { ascending: true }),
+      supabase.from("departments").select("id, name").eq("id", profile.department_id).order("name", { ascending: true }),
       supabase
         .from("ministries")
         .select("id, department_id, name, is_active")
+        .eq("department_id", profile.department_id)
         .order("name", { ascending: true }),
     ]);
     if (deptRes.error) throw deptRes.error;
@@ -157,8 +159,8 @@ function MinistriesCard({ notify }: { notify: Notify }) {
     const depts = (deptRes.data ?? []) as Department[];
     setDepartments(depts);
     setMinistries((minRes.data ?? []) as MinistryRow[]);
-    setDepartmentId((current) => current || depts[0]?.id || "");
-  }, []);
+    setDepartmentId(profile.department_id);
+  }, [profile.department_id]);
 
   useEffect(() => {
     load()
@@ -208,7 +210,7 @@ function MinistriesCard({ notify }: { notify: Notify }) {
   return (
     <Card
       title="Ministries"
-      description="Ministries belong to a department and appear on the Submit Ticket form. Disabling one hides it from new tickets but keeps it on old ones."
+      description="Manage ministries belonging to your department. Disabling one hides it from new tickets but keeps it on old ones."
     >
       <form onSubmit={add} className="grid gap-3 sm:grid-cols-[1fr_1.5fr_auto] sm:items-end">
         <div>
@@ -481,6 +483,7 @@ function PasswordCard({ notify }: { notify: Notify }) {
 export default function Settings() {
   const profile = useProfile();
   const isAdmin = profile.role === "administrator";
+  const isMediaAdmin = isAdmin && profile.department?.name.toLowerCase() === "media";
   const [message, setMessage] = useState<{ kind: "ok" | "error"; text: string } | null>(null);
 
   const notify = useCallback<Notify>((kind, text) => setMessage({ kind, text }), []);
@@ -492,7 +495,7 @@ export default function Settings() {
         <h1 className="mt-2 text-3xl font-semibold tracking-tight text-fog-100 sm:text-4xl">Settings</h1>
         <p className="mt-1 text-sm text-fog-500">
           {isAdmin
-            ? "Manage your account, appearance and the lists used across MediaDesk."
+            ? "Manage your account, appearance and the lists for your department."
             : "Manage your personal account and appearance preferences."}
         </p>
       </div>
@@ -538,7 +541,7 @@ export default function Settings() {
       <PasswordCard notify={notify} />
 
       {isAdmin && <MinistriesCard notify={notify} />}
-      {isAdmin && <DeliverablesCard notify={notify} />}
+      {isMediaAdmin && <DeliverablesCard notify={notify} />}
     </div>
   );
 }
