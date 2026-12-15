@@ -49,7 +49,7 @@ Deno.serve(async (req) => {
   const admin = createClient(url, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } });
   const { data: me } = await admin
     .from("profiles")
-    .select("role, is_active")
+    .select("role, is_active, department_id")
     .eq("id", caller.id)
     .maybeSingle();
   if (!me || !me.is_active || me.role !== "administrator") {
@@ -85,6 +85,7 @@ Deno.serve(async (req) => {
         .maybeSingle();
       if (departmentError) return fail("Could not validate the selected department.", 500);
       if (!department) return fail("Choose an active department.");
+      if (departmentId !== me.department_id) return fail("You can only create accounts in your own department.");
 
       const { data: created, error: createError } = await admin.auth.admin.createUser({
         email,
@@ -117,6 +118,13 @@ Deno.serve(async (req) => {
       const isActive = body.is_active === true;
       if (!UUID_RE.test(userId)) return fail("Invalid user.");
       if (userId === caller.id && !isActive) return fail("You cannot deactivate your own account.");
+      const { data: target, error: targetError } = await admin
+        .from("profiles")
+        .select("department_id")
+        .eq("id", userId)
+        .maybeSingle();
+      if (targetError || !target) return fail("Could not find that account.", 404);
+      if (target.department_id !== me.department_id) return fail("You can only manage accounts in your own department.", 403);
 
       const { error: profileError } = await admin.from("profiles").update({ is_active: isActive }).eq("id", userId);
       if (profileError) return fail(profileError.message);
@@ -134,6 +142,13 @@ Deno.serve(async (req) => {
       const password = String(body.password ?? "");
       if (!UUID_RE.test(userId)) return fail("Invalid user.");
       if (password.length < 10) return fail("The password must be at least 10 characters.");
+      const { data: target, error: targetError } = await admin
+        .from("profiles")
+        .select("department_id")
+        .eq("id", userId)
+        .maybeSingle();
+      if (targetError || !target) return fail("Could not find that account.", 404);
+      if (target.department_id !== me.department_id) return fail("You can only manage accounts in your own department.", 403);
       const { error } = await admin.auth.admin.updateUserById(userId, { password });
       if (error) return fail(error.message);
       return json({ ok: true });
