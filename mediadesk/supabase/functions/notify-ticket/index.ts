@@ -85,11 +85,13 @@ Deno.serve(async (req) => {
   const ticketUrl = `${appUrl}/tickets/${ticket.id}`;
 
   const alreadySent = new Set((sentResult.data ?? []).map((row: { recipient_email: string }) => row.recipient_email.toLowerCase()));
-  const recipients = Array.from(new Map(
-    (adminsResult.data ?? [])
-      .filter((person: { email: string | null }) => Boolean(person.email))
-      .map((person: { id: string; full_name: string | null; email: string }) => [person.email.toLowerCase(), person])
-  ).values()).filter((person: { email: string }) => !alreadySent.has(person.email.toLowerCase()));
+  const recipientMap = new Map<string, { id: string; full_name: string | null; email: string }>();
+  for (const person of adminsResult.data ?? []) {
+    if (person.email) recipientMap.set(person.email.toLowerCase(), person as { id: string; full_name: string | null; email: string });
+  }
+  const recipients = Array.from(recipientMap.values()).filter(
+    (person) => !alreadySent.has(person.email.toLowerCase())
+  );
 
   if (recipients.length === 0) {
     return json({ sent: 0, failed: 0, skipped: true, reason: "No new active department administrators to notify." });
