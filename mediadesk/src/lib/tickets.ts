@@ -307,6 +307,20 @@ export async function createTicket(input: NewTicketInput): Promise<CreatedTicket
     }
   }
 
+  // Email notification is best-effort: a delivery problem must never undo a saved ticket.
+  try {
+    const { data: notification, error: notificationError } = await supabase.functions.invoke("notify-ticket", {
+      body: { ticket_id: created.id },
+    });
+    if (notificationError || notification?.error || notification?.failed > 0 || notification?.skipped) {
+      console.warn("Ticket notification was not fully delivered:", notificationError ?? notification);
+      warnings.push("Your ticket was submitted, but the department email notification could not be confirmed.");
+    }
+  } catch (notificationError) {
+    console.warn("Ticket notification failed:", notificationError);
+    warnings.push("Your ticket was submitted, but the department email notification could not be confirmed.");
+  }
+
   return { id: created.id, ticket_number: created.ticket_number, warnings };
 }
 
