@@ -2,7 +2,12 @@ import type { Priority, Role, Status } from "@/types/db";
 
 export type TicketScope = "all" | "mine" | "assigned";
 
-export interface Department {\n  id: string;\n  name: string;\n}\n\nexport interface Category {
+export interface Department {
+  id: string;
+  name: string;
+}
+
+export interface Category {
   id: string;
   name: string;
 }
@@ -35,6 +40,8 @@ export interface Ticket {
   event_date: string | null;
   requester_id: string;
   requester_department_id: string;
+  service_department_id: string;
+  service_department_name: string | null;
   assigned_to: string | null;
   resolution_note: string | null;
   submitted_at: string;
@@ -51,6 +58,7 @@ export interface Ticket {
 }
 
 export interface NewTicketInput {
+  service_department_id: string;
   title: string;
   description: string;
   category_id: string;
