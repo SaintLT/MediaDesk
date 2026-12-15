@@ -542,7 +542,7 @@ export default function Settings() {
       <PasswordCard notify={notify} />
 
       {isAdmin && <UserManagement />}
-      {isAdmin && <MinistriesCard notify={notify} />
+      {isAdmin && <MinistriesCard notify={notify} />}
       {isMediaAdmin && <DeliverablesCard notify={notify} />}
     </div>
   );
