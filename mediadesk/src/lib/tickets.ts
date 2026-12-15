@@ -6,6 +6,7 @@ import type {
   CommentEntry,
   CreatedTicket,
   DeliverableType,
+  Department,
   Ministry,
   NewTicketInput,
   TeamMember,
