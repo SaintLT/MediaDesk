@@ -127,7 +127,8 @@ export default function SubmitTicket() {
     if (!serviceDepartmentId) {
       setError("Please choose the department you need support from.");
       return;
-    }\n    if (!categoryId) {
+    }
+    if (!categoryId) {
       setError("Please choose a category.");
       return;
     }
