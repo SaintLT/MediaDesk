@@ -69,7 +69,7 @@ export default function Team() {
     return () => {
       active = false;
     };
-  }, []);
+  }, [profile.department_id]);
 
   const visible = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -183,7 +183,7 @@ export default function Team() {
         <p className="eyebrow">Workspace administration</p>
         <h1 className="mt-2 text-3xl font-semibold tracking-tight text-fog-100 sm:text-4xl">Team</h1>
         <p className="text-sm text-fog-500">
-          {profile.department?.name ?? "Department"} · {members.length} members · {members.filter((m) => m.is_active).length} active
+          {profile.department?.name ?? "Department"} · {profile.department?.name ?? "Department"} · {members.length} members · {members.filter((m) => m.is_active).length} active
         </p>
       </header>
 
