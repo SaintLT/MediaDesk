@@ -61,7 +61,7 @@ export default function Team() {
         const departments = (d.data ?? []) as Dept[];
         setDepts(departments);
         setNewDepartment(
-          (current) => current || departments.find((department) => department.is_active)?.id || "",
+          (current) => current || profile.department_id,
         );
       }
       setLoading(false);
@@ -258,7 +258,7 @@ export default function Team() {
               className={fieldClass}
             >
               <option value="">Choose department</option>
-              {depts.filter((d) => d.is_active).map((d) => (
+              {depts.filter((d) => d.is_active && d.id === profile.department_id).map((d) => (
                 <option key={d.id} value={d.id}>{d.name}</option>
               ))}
             </select>
