@@ -69,7 +69,7 @@ const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{
 
 type TicketRow = Omit<
   Ticket,
-  "effective_priority" | "category_name" | "ministry_name" | "requester_name" | "requester_department" | "assignee_name"
+  "effective_priority" | "category_name" | "ministry_name" | "requester_name" | "requester_department" | "service_department_name" | "assignee_name"
 >;
 
 async function currentUserId(): Promise<string> {
@@ -165,16 +165,29 @@ async function enrichTickets(rows: TicketRow[]): Promise<Ticket[]> {
       requester_department: requester?.department_id
         ? departmentNames.get(requester.department_id) ?? null
         : null,
+      service_department_name: departmentNames.get(row.service_department_id) ?? null,
       assignee_name: assignee?.full_name ?? null,
     };
   });
 }
 
 // ---------- Lookups for the Submit Ticket form ----------
-export async function fetchCategories(): Promise<Category[]> {
+export async function fetchDepartments(): Promise<Department[]> {
+  const { data, error } = await supabase
+    .from("departments")
+    .select("id, name")
+    .eq("is_active", true)
+    .order("name", { ascending: true });
+  if (error) throw error;
+  return (data ?? []) as Department[];
+}
+
+export async function fetchCategories(departmentId: string): Promise<Category[]> {
+  if (!departmentId) return [];
   const { data, error } = await supabase
     .from("ticket_categories")
     .select("id, name")
+    .eq("department_id", departmentId)
     .eq("is_active", true)
     .order("sort_order", { ascending: true });
   if (error) throw error;
@@ -265,6 +278,7 @@ export async function createTicket(input: NewTicketInput): Promise<CreatedTicket
       category_id: input.category_id,
       requester_id: userId,
       requester_department_id: profile.department_id,
+      service_department_id: input.service_department_id,
       priority: input.priority,
       suggested_priority: input.priority,
       due_date: input.due_date,
@@ -315,12 +329,13 @@ export async function updateTicket(ticketId: string, patch: TicketUpdate): Promi
   }
 }
 
-export async function fetchAssignableMembers(): Promise<TeamMember[]> {
+export async function fetchAssignableMembers(departmentId: string): Promise<TeamMember[]> {
   const { data, error } = await supabase
     .from("profiles")
     .select("id, full_name, role")
     .eq("is_active", true)
     .eq("role", "administrator")
+    .eq("department_id", departmentId)
     .order("full_name", { ascending: true });
   if (error) throw error;
   return (data ?? []) as TeamMember[];
